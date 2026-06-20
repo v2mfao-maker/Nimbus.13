@@ -1,11 +1,11 @@
-export default async function handler(req, res) {
+export default async (req) => {
   if (req.method !== "POST") {
-    return res.status(405).json({ error: "Method not allowed" });
+    return new Response(JSON.stringify({ error: "Method not allowed" }), { status: 405 });
   }
 
-  const { messages } = req.body;
-
   try {
+    const { messages } = await req.json();
+
     const groqRes = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
       headers: {
@@ -18,14 +18,13 @@ export default async function handler(req, res) {
       }),
     });
 
-    if (!groqRes.ok) {
-      const errText = await groqRes.text();
-      return res.status(groqRes.status).json({ error: errText });
-    }
-
     const data = await groqRes.json();
-    return res.status(200).json(data);
+
+    return new Response(JSON.stringify(data), {
+      status: groqRes.status,
+      headers: { "Content-Type": "application/json" },
+    });
   } catch (err) {
-    return res.status(500).json({ error: err.message });
+    return new Response(JSON.stringify({ error: err.message }), { status: 500 });
   }
-}
+};
